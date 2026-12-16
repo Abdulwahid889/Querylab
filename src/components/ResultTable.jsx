@@ -7,6 +7,17 @@ export function Cell({ v }) {
 
 export default function ResultTable({ columns, values, rowClass, rowStyle, max = 200, caption, extraHead, extraCell }) {
   const shown = values.slice(0, max);
+  // A column is numeric when every non-NULL value in it is a number: those align right, like a data tool.
+  const numeric = columns.map((_, i) => {
+    let seen = false;
+    for (const row of shown) {
+      const v = row[i];
+      if (v === null || v === undefined) continue;
+      if (typeof v !== 'number') return false;
+      seen = true;
+    }
+    return seen;
+  });
   return (
     <div className="result">
       {caption && <div className="result-caption">{caption}</div>}
@@ -16,7 +27,9 @@ export default function ResultTable({ columns, values, rowClass, rowStyle, max =
             <tr>
               {extraHead}
               {columns.map((c, i) => (
-                <th key={i}>{c}</th>
+                <th key={i} className={numeric[i] ? 'num-col' : undefined}>
+                  {c}
+                </th>
               ))}
             </tr>
           </thead>
@@ -25,7 +38,7 @@ export default function ResultTable({ columns, values, rowClass, rowStyle, max =
               <tr key={r} className={rowClass ? rowClass(row, r) : undefined} style={rowStyle ? rowStyle(row, r) : undefined}>
                 {extraCell && extraCell(row, r)}
                 {row.map((v, i) => (
-                  <td key={i}>
+                  <td key={i} className={numeric[i] ? 'num-col' : undefined}>
                     <Cell v={v} />
                   </td>
                 ))}

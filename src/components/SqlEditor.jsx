@@ -3,17 +3,39 @@ import { EditorView, keymap, placeholder as ph } from '@codemirror/view';
 import { EditorState, Prec } from '@codemirror/state';
 import { basicSetup } from 'codemirror';
 import { sql, SQLite } from '@codemirror/lang-sql';
-import { syntaxHighlighting } from '@codemirror/language';
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
+import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 
-const theme = EditorView.theme({
-  '&': { fontSize: '14px', backgroundColor: 'var(--code-bg)', color: 'var(--code-fg)' },
-  '.cm-content': { fontFamily: 'var(--mono)', padding: '10px 0', caretColor: 'var(--accent)', fontVariantLigatures: 'none' },
-  '.cm-gutters': { backgroundColor: 'var(--code-bg)', color: 'var(--muted)', border: 'none' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--code-active)' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-tooltip': { backgroundColor: 'var(--panel)', border: '1px solid var(--line)' },
-});
+// Graphite editor surface; every colour is a design token so light and dark follow the theme.
+const theme = EditorView.theme(
+  {
+    '&': { fontSize: '14px', backgroundColor: 'var(--color-graphite)', color: 'var(--color-graphite-ink)' },
+    '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--color-accent-2)', fontVariantLigatures: 'none' },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--color-accent-2)', borderLeftWidth: '2px' },
+    '.cm-gutters': { backgroundColor: 'var(--color-graphite)', color: 'var(--color-graphite-muted)', border: 'none', paddingLeft: '4px' },
+    '.cm-activeLine': { backgroundColor: 'var(--color-graphite-2)' },
+    '.cm-activeLineGutter': { backgroundColor: 'var(--color-graphite-2)', color: 'var(--color-graphite-ink)' },
+    '&.cm-focused': { outline: 'none' },
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--color-code-select)' },
+    '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--color-graphite-3)', color: 'var(--color-graphite-ink)', outline: 'none' },
+    '.cm-placeholder': { color: 'var(--color-graphite-muted)' },
+    '.cm-foldPlaceholder': { backgroundColor: 'var(--color-graphite-3)', border: 'none', color: 'var(--color-graphite-ink)' },
+    '.cm-tooltip': { backgroundColor: 'var(--color-surface)', color: 'var(--color-ink)', border: '1px solid var(--color-rule)', borderRadius: '6px' },
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' },
+    '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font-mono)' },
+  },
+  { dark: true }
+);
+
+const highlight = HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: 'var(--color-code-keyword)', fontWeight: '500' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--color-code-string)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--color-code-number)' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--color-code-comment)' },
+  { tag: [t.typeName, t.standard(t.name)], color: 'var(--color-code-keyword)' },
+  { tag: [t.operator, t.punctuation, t.separator, t.paren], color: 'var(--color-graphite-muted)' },
+  { tag: [t.name, t.propertyName, t.variableName], color: 'var(--color-graphite-ink)' },
+]);
 
 export default function SqlEditor({ value, onChange, onRun, schema, minHeight = 90, placeholder, language }) {
   const host = useRef(null);
@@ -27,6 +49,7 @@ export default function SqlEditor({ value, onChange, onRun, schema, minHeight = 
     const exts = [
       basicSetup,
       theme,
+      Prec.high(syntaxHighlighting(highlight)),
       EditorView.lineWrapping,
       Prec.highest(
         keymap.of([
@@ -41,7 +64,6 @@ export default function SqlEditor({ value, onChange, onRun, schema, minHeight = 
     ];
     if (language !== 'plain') exts.push(sql({ dialect: SQLite, schema: schema || {}, upperCaseKeywords: true }));
     if (placeholder) exts.push(ph(placeholder));
-    if (document.documentElement.dataset.theme === 'dark') exts.push(syntaxHighlighting(oneDarkHighlightStyle));
     view.current = new EditorView({
       state: EditorState.create({ doc: value || '', extensions: exts }),
       parent: host.current,
