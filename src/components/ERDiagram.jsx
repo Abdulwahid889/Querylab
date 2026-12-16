@@ -2,6 +2,70 @@
 // Shapes are sized to their measured labels, lines stop at shape borders, and the
 // viewBox is fitted to the real bounding box of everything drawn, plus padding.
 import { useLayoutEffect, useRef, useState, useEffect } from 'react';
+import { BookKey } from 'lucide-react';
+
+// What each Chen symbol means: shown on hover and in the legend.
+const TIP = {
+  entity: 'Entity (rectangle): a kind of thing we keep rows about.',
+  weak: 'Weak entity (double rectangle): cannot be identified on its own, only through its owner.',
+  rel: 'Relationship (diamond): how entities are connected.',
+  identifying: 'Identifying relationship (double diamond): links a weak entity to its owner.',
+  attr: 'Attribute (ellipse): a property of the entity.',
+  key: 'Key attribute (underlined): unique for every row.',
+  partial: 'Partial key (dashed underline): unique only within its owner.',
+  multi: 'Multivalued attribute (double ellipse): can hold several values, becomes its own table.',
+  derived: 'Derived attribute (dashed ellipse): computed from other data, usually not stored.',
+  total: 'Total participation (double line): every row must take part.',
+  card: 'Cardinality: how many on this side (1, N or M).',
+};
+const attrTip = (a) => [a.key && TIP.key, a.partial && TIP.partial, a.multi && TIP.multi, a.derived && TIP.derived].filter(Boolean).join(' ') || TIP.attr;
+
+function Legend() {
+  const item = (svg, label) => (
+    <li>
+      <svg viewBox="0 0 64 32" aria-hidden="true">
+        {svg}
+      </svg>
+      <span>{label}</span>
+    </li>
+  );
+  return (
+    <ul className="er-legend">
+      {item(<rect x="6" y="7" width="52" height="18" rx="2" className="er-shape lg-ent" />, 'Entity')}
+      {item(
+        <>
+          <rect x="6" y="7" width="52" height="18" rx="2" className="er-shape lg-ent" />
+          <rect x="10" y="10" width="44" height="12" rx="1" className="er-shape inner" />
+        </>,
+        'Weak entity'
+      )}
+      {item(<polygon points="32,3 58,16 32,29 6,16" className="er-shape lg-rel" />, 'Relationship')}
+      {item(<ellipse cx="32" cy="16" rx="26" ry="11" className="er-shape lg-attr" />, 'Attribute')}
+      {item(
+        <>
+          <ellipse cx="32" cy="16" rx="26" ry="11" className="er-shape lg-attr" />
+          <line x1="20" y1="20" x2="44" y2="20" className="lg-u" />
+        </>,
+        'Key (underlined)'
+      )}
+      {item(
+        <>
+          <ellipse cx="32" cy="16" rx="26" ry="11" className="er-shape lg-attr" />
+          <ellipse cx="32" cy="16" rx="22" ry="7" className="er-shape inner" />
+        </>,
+        'Multivalued'
+      )}
+      {item(<ellipse cx="32" cy="16" rx="26" ry="11" className="er-shape lg-attr dashed" />, 'Derived')}
+      {item(
+        <>
+          <line x1="4" y1="13" x2="60" y2="13" className="er-line" />
+          <line x1="4" y1="19" x2="60" y2="19" className="er-line" />
+        </>,
+        'Total participation'
+      )}
+    </ul>
+  );
+}
 
 const EW = 120; // minimum entity width
 const EH = 42;
@@ -56,6 +120,7 @@ function offsetLine(x1, y1, x2, y2, d) {
 const EMPTY = { attr: {}, ent: {}, rel: {} };
 
 export default function ERDiagram({ model, highlight = [], dim = false }) {
+  const [legend, setLegend] = useState(false);
   const hl = new Set(highlight);
   const cls = (id) => (hl.size ? (hl.has(id) ? 'er-hl' : dim ? 'er-dim' : '') : '');
   const contentRef = useRef(null);
@@ -125,7 +190,11 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
         for (let p = 0; p < pts.length - 1; p++) {
           const [a1, b1, a2, b2] = offsetLine(...pts[p], ...pts[p + 1], 2.5);
           const [c1, d1, c2, d2] = offsetLine(...pts[p], ...pts[p + 1], -2.5);
-          lines.push(<line key={`${k}-a${p}`} x1={a1} y1={b1} x2={a2} y2={b2} className={c} />);
+          lines.push(
+            <line key={`${k}-a${p}`} x1={a1} y1={b1} x2={a2} y2={b2} className={c}>
+              <title>{TIP.total}</title>
+            </line>
+          );
           lines.push(<line key={`${k}-b${p}`} x1={c1} y1={d1} x2={c2} y2={d2} className={c} />);
         }
       } else {
@@ -142,6 +211,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
       if (l.card) {
         labels.push(
           <text key={`${k}-c`} x={lx} y={ly + 5} className={`er-card ${cls(r.id)}`} textAnchor="middle">
+            <title>{TIP.card}</title>
             {l.card}
           </text>
         );
@@ -173,7 +243,13 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
   }
 
   return (
-    <svg className="er" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style={{ maxWidth: `${Math.round(vb.w * 1.35)}px` }} role="img" aria-label="ER diagram">
+    <figure className="er-fig" style={{ maxWidth: `${Math.round(vb.w * 1.35)}px` }}>
+      <button className={`quiet small-btn er-legend-btn ${legend ? 'is-on' : ''}`} onClick={() => setLegend((v) => !v)} aria-expanded={legend}>
+        <BookKey className="btn-icon" aria-hidden="true" />
+        Legend
+      </button>
+      {legend && <Legend />}
+    <svg className="er" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label="ER diagram">
       <g ref={contentRef}>
         <g>{lines}</g>
         {(model.relationships || []).map((r) => {
@@ -181,6 +257,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
           const pts = (dx, dy) => `${r.x},${r.y - s.hh - dy} ${r.x + s.hw + dx},${r.y} ${r.x},${r.y + s.hh + dy} ${r.x - s.hw - dx},${r.y}`;
           return (
             <g key={r.id} className={`er-rel ${cls(r.id)}`}>
+              <title>{`${r.name}. ${r.identifying ? TIP.identifying : TIP.rel}`}</title>
               <polygon points={pts(0, 0)} className="er-shape" />
               {r.identifying && <polygon points={pts(-9, -5)} className="er-shape inner" />}
               <text x={r.x} y={r.y + 5} textAnchor="middle" className="er-text small" data-kind="rel" data-id={r.id}>
@@ -193,6 +270,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
           const s = S(a.id);
           return (
             <g key={a.id} className={`er-attr ${cls(a.id)}`}>
+              <title>{`${a.name}. ${attrTip(a)}`}</title>
               <ellipse cx={a.x} cy={a.y} rx={s.hw} ry={s.hh} className={`er-shape ${a.derived ? 'dashed' : ''}`} />
               {a.multi && <ellipse cx={a.x} cy={a.y} rx={s.hw - 4} ry={s.hh - 4} className="er-shape inner" />}
               <text x={a.x} y={a.y + 5} textAnchor="middle" className={`er-text small ${a.key ? 'u' : ''} ${a.partial ? 'du' : ''}`} data-kind="attr" data-id={a.id}>
@@ -205,6 +283,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
           const s = S(e.id);
           return (
             <g key={e.id} className={`er-ent ${cls(e.id)}`}>
+              <title>{`${e.name}. ${e.weak ? TIP.weak : TIP.entity}`}</title>
               <rect x={e.x - s.hw} y={e.y - s.hh} width={s.hw * 2} height={s.hh * 2} rx={3} className="er-shape" />
               {e.weak && <rect x={e.x - s.hw + 5} y={e.y - s.hh + 5} width={s.hw * 2 - 10} height={s.hh * 2 - 10} rx={2} className="er-shape inner" />}
               <text x={e.x} y={e.y + 6} textAnchor="middle" className="er-text bold" data-kind="ent" data-id={e.id}>
@@ -216,6 +295,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
         <g>{labels}</g>
       </g>
     </svg>
+    </figure>
   );
 }
 

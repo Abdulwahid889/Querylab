@@ -1,4 +1,4 @@
-import { Lightbulb, Play } from 'lucide-react';
+import { Lightbulb, Play, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import SqlEditor from '../components/SqlEditor';
 import ResultTable from '../components/ResultTable';
@@ -69,6 +69,13 @@ WHERE s.sid = x.sid AND x.pid = p.pid AND p.color = 'red';`,
     },
   ],
 };
+
+// Rows (or groups) a stage hands to the next one.
+function countOf(s) {
+  if (s.groups) return { n: new Set(s.groups).size, unit: 'groups' };
+  if (s.keep) return { n: s.keep.filter((k) => k === 1).length, unit: s.key === 'having' ? 'groups' : 'rows' };
+  return { n: s.values.length, unit: 'rows' };
+}
 
 export default function Visualizer({ initialDb = 'company', initialSql, compact = false }) {
   const [dataset, setDataset] = useState(initialDb);
@@ -168,28 +175,44 @@ export default function Visualizer({ initialDb = 'company', initialSql, compact 
         <>
           <div className="order-strip">
             <div className="muted small">You write: SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT. The engine runs it in this order:</div>
-            <div className="steps">
-              {stages.map((s, i) => (
-                <button key={s.key} className={`step ${i === step && !showAll ? 'active' : ''} ${i < step && !showAll ? 'done' : ''}`} onClick={() => (setShowAll(false), setStep(i))}>
-                  <span className="step-n">{i + 1}</span>
-                  {s.label}
-                </button>
-              ))}
-              <button className={`step ${showAll ? 'active' : ''}`} onClick={() => setShowAll((v) => !v)}>
+            <div className="pipe-row">
+              <ol className="pipeline" style={{ '--n': stages.length, '--i': step }} aria-label="Execution order">
+                {!showAll && <li className="pipe-indicator" aria-hidden="true" />}
+                {stages.map((s, i) => {
+                  const c = countOf(s);
+                  return (
+                    <li key={s.key}>
+                      <button
+                        className={`pipe-stage ${i === step && !showAll ? 'on' : ''} ${i < step && !showAll ? 'done' : ''}`}
+                        aria-current={i === step && !showAll ? 'step' : undefined}
+                        onClick={() => (setShowAll(false), setStep(i))}
+                      >
+                        <span className="pipe-label">{s.label}</span>
+                        <span className="pipe-count">
+                          {c.n} {c.unit}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <button className={`ghost ${showAll ? 'is-on' : ''}`} onClick={() => setShowAll((v) => !v)} aria-pressed={showAll}>
                 {showAll ? 'One at a time' : 'Show all'}
               </button>
             </div>
           </div>
           {visible.map((s) => (
-            <StageCard key={s.key} s={s} index={stages.indexOf(s)} />
+            <StageCard key={s.key} s={s} index={stages.indexOf(s)} prev={stages[stages.indexOf(s) - 1]} />
           ))}
           {!showAll && (
             <div className="ex-actions">
               <button className="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
-                ← Previous
+                <ArrowLeft className="btn-icon" aria-hidden="true" />
+                Previous
               </button>
               <button className="primary" disabled={step >= stages.length - 1} onClick={() => setStep(step + 1)}>
-                Next step →
+                Next step
+                <ArrowRight className="btn-icon" aria-hidden="true" />
               </button>
               <span className="muted small">
                 Step {step + 1} of {stages.length}
@@ -202,7 +225,11 @@ export default function Visualizer({ initialDb = 'company', initialSql, compact 
   );
 }
 
-function StageCard({ s, index }) {
+function StageCard({ s, index, prev }) {
+  const now = countOf(s);
+  const before = prev ? countOf(prev) : null;
+  // WHERE and HAVING test every incoming row; the number that matters is what survives
+  const incoming = s.keep ? s.values.length : before?.n;
   const rowClass = s.keep ? (_, r) => (s.keep[r] === 1 ? 'keep' : 'drop') : undefined;
   const rowStyle = s.groups ? (_, r) => ({ background: `var(--color-band-${(s.groups[r] % 6) + 1})` }) : undefined;
   return (
@@ -211,6 +238,15 @@ function StageCard({ s, index }) {
         <span className="stage-n">{index + 1}</span>
         <span className="stage-label">{s.label}</span>
         <code className="stage-clause">{s.clause}</code>
+        <span className="stage-count" aria-label={`${incoming ?? now.n} in, ${now.n} ${now.unit} out`}>
+          {incoming !== undefined && incoming !== now.n && (
+            <>
+              <span className="sc-before">{incoming}</span>
+              <ArrowRight className="sc-arrow" aria-hidden="true" />
+            </>
+          )}
+          <b>{now.n}</b> {now.unit}
+        </span>
       </div>
       <p className="stage-explain">{s.explain}</p>
       <ResultTable columns={s.columns} values={s.values} rowClass={rowClass} rowStyle={rowStyle} max={300} />

@@ -84,6 +84,20 @@ export default function RALab({ initialDb = 'company', initialExpr, compact = fa
     }
   };
 
+  // rows each node produces, for the tree's badges
+  const counts = useRef(new Map());
+  const countNode = (n) => {
+    if (!db) return null;
+    if (counts.current.has(n)) return counts.current.get(n);
+    let c = null;
+    try {
+      c = db.exec(`SELECT COUNT(*) FROM (${n.sql})`)[0].values[0][0];
+    } catch {
+      c = null;
+    }
+    counts.current.set(n, c);
+    return c;
+  };
   const schema = db ? getSchema(db).filter((t) => t.type === 'table') : [];
   const shown = selected && db ? evalNode(selected) : null;
 
@@ -178,7 +192,7 @@ export default function RALab({ initialDb = 'company', initialExpr, compact = fa
             {out.stmts.map((st, i) => (
               <div key={i} className="ra-stmt">
                 {st.name && <div className="ra-assign">{st.name} ←</div>}
-                <TreeNode n={st.root} selected={selected} onPick={setSelected} />
+                <RaTree root={st.root} selected={selected} onPick={setSelected} count={countNode} />
               </div>
             ))}
           </div>
@@ -199,20 +213,71 @@ export default function RALab({ initialDb = 'company', initialExpr, compact = fa
   );
 }
 
-function TreeNode({ n, selected, onPick }) {
+// The expression as a top-down tree: operators above, relations at the leaves, row counts on every node.
+const CH = 7.6; // mono glyph width at the tree's 12.5px
+const NH = 46;
+const VGAP = 34;
+const HGAP = 14;
+const MAXC = 26;
+const short = (t) => (t.length > MAXC ? t.slice(0, MAXC - 1) + '…' : t);
+function measure(n) {
+  const w = Math.max(56, short(n.text).length * CH + 24);
+  const kids = n.children.map(measure);
+  const kidsW = kids.reduce((s, k) => s + k.tw, 0) + HGAP * Math.max(0, kids.length - 1);
+  return { n, w, kids, tw: Math.max(w, kidsW) };
+}
+function place(m, x, depth, out, edges, parent) {
+  const cx = x + m.tw / 2;
+  const y = depth * (NH + VGAP);
+  out.push({ n: m.n, x: cx - m.w / 2, y, w: m.w });
+  if (parent) edges.push({ x1: parent.cx, y1: parent.y + NH, x2: cx, y2: y });
+  const kidsW = m.kids.reduce((s, k) => s + k.tw, 0) + HGAP * Math.max(0, m.kids.length - 1);
+  let kx = x + (m.tw - kidsW) / 2;
+  for (const k of m.kids) {
+    place(k, kx, depth + 1, out, edges, { cx, y });
+    kx += k.tw + HGAP;
+  }
+}
+function RaTree({ root, selected, onPick, count }) {
+  const m = measure(root);
+  const nodes = [];
+  const edges = [];
+  place(m, 0, 0, nodes, edges, null);
+  const H = Math.max(...nodes.map((p) => p.y)) + NH;
+  const pad = 6;
   return (
-    <div className="tnode">
-      <button className={`tlabel ${selected === n ? 'active' : ''} ${n.children.length ? '' : 'leaf'}`} onClick={() => onPick(n)}>
-        {n.text}
-      </button>
-      {n.children.length > 0 && (
-        <div className="tkids">
-          {n.children.map((c) => (
-            <TreeNode key={c.id} n={c} selected={selected} onPick={onPick} />
-          ))}
-        </div>
-      )}
-    </div>
+    <svg className="ra-svg" viewBox={`${-pad} ${-pad} ${m.tw + 2 * pad} ${H + 2 * pad}`} style={{ maxWidth: `${Math.round(m.tw + 2 * pad)}px` }} role="group" aria-label="Expression tree">
+      {edges.map((e, i) => (
+        <path key={i} className="ra-edge" d={`M${e.x1},${e.y1} C${e.x1},${e.y1 + VGAP / 2} ${e.x2},${e.y2 - VGAP / 2} ${e.x2},${e.y2}`} />
+      ))}
+      {nodes.map((p, i) => {
+        const leaf = !p.n.children.length;
+        const c = count(p.n);
+        const on = selected === p.n;
+        return (
+          <g
+            key={i}
+            className={`ra-node ${leaf ? 'leaf' : 'op'} ${on ? 'on' : ''}`}
+            transform={`translate(${p.x},${p.y})`}
+            onClick={() => onPick(p.n)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick(p.n))}
+            tabIndex={0}
+            role="button"
+            aria-pressed={on}
+            aria-label={`${p.n.text}, ${c ?? '?'} rows`}
+          >
+            <title>{p.n.text}</title>
+            <rect width={p.w} height={NH} rx="6" />
+            <text x={p.w / 2} y="19" className="ra-op">
+              {short(p.n.text)}
+            </text>
+            <text x={p.w / 2} y="36" className="ra-count">
+              {c === null ? '' : `${c} row${c === 1 ? '' : 's'}`}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

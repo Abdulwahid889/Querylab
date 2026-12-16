@@ -1,4 +1,4 @@
-import { Menu, Sun, Moon, CircleCheck, Search, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Menu, Sun, Moon, CircleCheck, Search, ArrowLeft, ArrowRight, ChartNoAxesColumn } from 'lucide-react';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { MODULES, ALL } from './lessons';
 import { markVisited, useProgress, resetProgress } from './progress';
@@ -8,12 +8,17 @@ import Tour from './components/Tour';
 import CommandPalette, { matchPages } from './components/CommandPalette';
 import { isMac } from './components/SqlBlock';
 import { PageSchemaProvider, PageSchemaRail } from './components/PageSchema';
+import ProgressPage from './components/ProgressPage';
+
+// #progress is a dashboard, not a lesson: it is never marked visited and has no pager.
+const PROGRESS = { id: 'progress', title: 'Your progress', module: 'You', plain: true, C: ProgressPage };
 import Landing, { LANDING_SECTIONS } from './landing/Landing';
 
 // Empty hash, #home or a landing section anchor shows the landing page; lesson ids open the app.
 function currentId() {
   const h = window.location.hash.replace(/^#\/?/, '');
   if (h === '' || h === 'home' || LANDING_SECTIONS.includes(h)) return 'home';
+  if (h === 'progress') return 'progress';
   return ALL.some((x) => x.id === h) ? h : 'welcome';
 }
 
@@ -68,8 +73,12 @@ export default function App() {
       document.title = 'QueryLab · Learn databases by running them';
       return;
     }
-    markVisited(id);
     window.scrollTo(0, 0);
+    if (id === 'progress') {
+      document.title = 'Your progress · QueryLab';
+      return;
+    }
+    markVisited(id);
     const item = ALL.find((x) => x.id === id);
     document.title = `${item.title} · QueryLab`;
     // First real lesson after choosing a path: offer the tour once.
@@ -86,9 +95,9 @@ export default function App() {
   if (id === 'home') return <Landing go={go} theme={theme} setTheme={setTheme} />;
 
   const idx = ALL.findIndex((x) => x.id === id);
-  const item = ALL[idx];
-  const prev = ALL[idx - 1];
-  const next = ALL[idx + 1];
+  const item = id === 'progress' ? PROGRESS : ALL[idx];
+  const prev = idx > 0 ? ALL[idx - 1] : undefined;
+  const next = idx >= 0 ? ALL[idx + 1] : undefined;
   const solvedCount = Object.keys(progress.solved).length;
   const C = item.C;
 
@@ -200,6 +209,10 @@ export default function App() {
           );
         })}
         {shown && !shown.size && <p className="nav-empty">No lesson matches. Try fewer words.</p>}
+        <a href="#progress" className={`nav-item nav-progress ${id === 'progress' ? 'active' : ''}`}>
+          <ChartNoAxesColumn className="btn-icon" aria-hidden="true" />
+          Your progress
+        </a>
         <button
           className="ghost small reset-progress"
           onClick={() => {

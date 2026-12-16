@@ -1,4 +1,5 @@
 import SqlBlock from '../components/SqlBlock';
+import JoinExplainer from '../components/JoinExplainer';
 import Exercise from '../components/Exercise';
 import Quiz from '../components/Quiz';
 import Visualizer from '../tools/Visualizer';
@@ -226,6 +227,7 @@ WHERE d.name = 'Engineering';`}
           ['CROSS JOIN', 'every pair, no condition'],
         ]}
       />
+      <JoinExplainer />
       <h3>LEFT JOIN: don't lose the lonely rows</h3>
       <p>Which departments have how many employees? With an inner join, Legal (no employees) vanishes. LEFT JOIN keeps it.</p>
       <SqlBlock
