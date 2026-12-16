@@ -1057,6 +1057,50 @@ h4 {
 .verdict {
   font-weight: 550;
 }
+.verdict.good {
+  animation: slide-in var(--dur-medium) var(--ease-out);
+}
+.verdict.good .btn-icon {
+  animation: check-pop 420ms var(--ease-out);
+}
+.verdict.bad {
+  animation: shake 360ms var(--ease-out);
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes check-pop {
+  0% {
+    transform: scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+/* a brief flash so a re-run with the same result still reads as "ran" */
+.run-flash {
+  animation: run-flash 360ms var(--ease-out);
+}
+@keyframes run-flash {
+  from {
+    opacity: 0.35;
+  }
+}
 .verdict,
 .ok-box,
 .hint-box,
@@ -1292,11 +1336,21 @@ tbody tr.drop td {
   border-left: 3px solid var(--color-accent);
   font-size: var(--text-md);
 }
-.callout-warn,
-.callout-exam {
+/* one colour per kind: info neutral, tip green, warning amber, exam violet, MySQL ink */
+.callout-info {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-left-color: var(--color-muted);
+}
+.callout-warn {
   background: var(--color-warn-wash);
   border-color: var(--color-warn-edge);
   border-left-color: var(--color-warn);
+}
+.callout-exam {
+  background: var(--color-exam-wash);
+  border-color: var(--color-exam-edge);
+  border-left-color: var(--color-exam);
 }
 .callout-mysql {
   background: var(--color-paper-2);
@@ -1316,9 +1370,14 @@ tbody tr.drop td {
   flex: none;
   color: var(--color-accent);
 }
-.callout-warn .callout-icon,
-.callout-exam .callout-icon {
+.callout-info .callout-icon {
+  color: var(--color-ink-2);
+}
+.callout-warn .callout-icon {
   color: var(--color-amber);
+}
+.callout-exam .callout-icon {
+  color: var(--color-exam);
 }
 .callout-mysql .callout-icon {
   color: var(--color-ink-2);
@@ -1367,7 +1426,17 @@ tbody tr.drop td {
 /* ================================================================ quiz */
 .options {
   display: grid;
-  gap: var(--space-xs);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: stretch;
+  gap: var(--space-sm);
+}
+.options .option {
+  height: 100%;
+}
+/* the quiz "reveal" state shares its name with the practice Reveal box: keep the option geometry */
+.option.reveal {
+  margin: 0;
+  padding: var(--space-md);
 }
 .option {
   display: flex;
@@ -1377,10 +1446,11 @@ tbody tr.drop td {
   background: var(--color-surface);
   border: var(--rule-hair) solid var(--color-rule-2);
   border-radius: var(--radius-input);
-  padding: var(--space-sm) var(--space-md);
-  min-height: 48px;
+  padding: var(--space-md);
+  min-height: 60px;
   color: var(--color-ink);
   font-size: var(--text-md);
+  line-height: 1.45;
   transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
 .option:hover {
@@ -1398,6 +1468,37 @@ tbody tr.drop td {
 .option.wrong {
   border-color: var(--color-error);
   background: var(--color-error-wash);
+  animation: shake 360ms var(--ease-out);
+}
+.option.right {
+  animation: answer-pop 300ms var(--ease-out);
+}
+.option.right .opt-letter,
+.option.reveal .opt-letter {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-accent-ink);
+}
+.option.wrong .opt-letter {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: var(--color-accent-ink);
+}
+.opt-letter svg {
+  width: 14px;
+  height: 14px;
+}
+.option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.quiz-explain {
+  animation: slide-in var(--dur-medium) var(--ease-out);
+}
+@keyframes answer-pop {
+  50% {
+    transform: scale(1.015);
+  }
 }
 .opt-letter {
   display: inline-grid;

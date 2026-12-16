@@ -44,6 +44,9 @@
   /* secondary accent: amber, used sparingly (keys, highlights) */
   --color-amber: #b45309; --color-amber-wash: #fdf1e2; --color-amber-edge: #f0cfa6;
 
+  /* exam callouts: one violet, used only for "this comes up in exams" */
+  --color-exam: #6d3fd1; --color-exam-wash: #f1ecfc; --color-exam-edge: #d8cbf6;
+
   /* meaning: correct, wrong, warning */
   --color-success: #1f7a4d; --color-success-text: #1a6b43; --color-success-wash: #e7f3ec; --color-success-edge: #a9d3b9;
   --color-error: #c2362b; --color-error-text: #a52d23; --color-error-wash: #fcebe8; --color-error-edge: #efbdb6;
@@ -94,6 +97,7 @@
 
   --color-amber: #f0a24b; --color-amber-wash: #33261a; --color-amber-edge: #5c4326;
 
+  --color-exam: #b79cff; --color-exam-wash: #2a2238; --color-exam-edge: #45385e;
   --color-success: #4cc38a; --color-success-text: #6bd3a0; --color-success-wash: #1d3327; --color-success-edge: #2f5a41;
   --color-error: #f0776b; --color-error-text: #f59a90; --color-error-wash: #3a201c; --color-error-edge: #6a332c;
   --color-warn: #f0a24b; --color-warn-text: #f5b872; --color-warn-wash: #33261a; --color-warn-edge: #5c4326;

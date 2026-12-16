@@ -22,6 +22,7 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
   const initial = code.trim();
   const [text, setText] = useState(initial);
   const [res, setRes] = useState(null);
+  const [runs, setRuns] = useState(0);
   const { db, reset, error } = useDb(datasetId, setup);
   const schema = useMemo(() => editorSchema(db), [db]);
   const editor = useRef(null);
@@ -29,6 +30,7 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
   const run = () => {
     if (!db) return;
     setRes(runSql(db, text));
+    setRuns((n) => n + 1);
     page.changed();
   };
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
         <span className="db-chip">db: {datasetId || 'scratch'}</span>
         <div className="spacer" />
         <button
-          className="ghost"
+          className="ghost icon"
           onClick={() => {
             setText(initial);
             setRes(null);
@@ -51,7 +53,6 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
           title="Reset the code and the database" aria-label="Reset"
         >
           <RotateCcw className="btn-icon" aria-hidden="true" />
-          <span className="hide-xs">Reset</span>
         </button>
         <RunHint />
         <button className="primary run" onClick={run} disabled={!db} aria-busy={!db}>
@@ -61,7 +62,9 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
       </div>
       <SqlEditor value={text} onChange={setText} onRun={run} schema={schema} minHeight={height} apiRef={editor} />
       {error && <div className="error-box">Could not start the database: {error}</div>}
-      <Output res={res} />
+      <div key={runs} className="run-flash">
+        <Output res={res} />
+      </div>
     </div>
   );
 }

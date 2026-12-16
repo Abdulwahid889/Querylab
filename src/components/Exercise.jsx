@@ -59,6 +59,9 @@ export default function Exercise({ id, db: datasetId = 'company', setup = '', pr
   };
 
   const page = usePageSchema(datasetId, db, editor);
+  // a fresh key per verdict and per result replays their entrance animation
+  const vKey = useMemo(() => Math.random(), [verdict]);
+  const rKey = useMemo(() => Math.random(), [res]);
   const changedRes = res;
   useEffect(() => {
     if (changedRes) page.changed();
@@ -100,7 +103,7 @@ export default function Exercise({ id, db: datasetId = 'company', setup = '', pr
         <span className="db-chip">db: {datasetId || 'scratch'}</span>
       </div>
       {verdict && (
-        <div className={verdict.same ? 'verdict good' : 'verdict bad'} role="status">
+        <div key={vKey} className={verdict.same ? 'verdict good' : 'verdict bad'} role="status">
           {verdict.same ? <CircleCheck className="btn-icon" aria-hidden="true" /> : <CircleX className="btn-icon" aria-hidden="true" />}
           {verdict.same ? 'Correct! Matches the expected result.' : `Not yet. ${verdict.why}`}
         </div>
@@ -112,7 +115,9 @@ export default function Exercise({ id, db: datasetId = 'company', setup = '', pr
         </div>
       )}
       {showSol && <pre className="solution">{solution.trim()}</pre>}
-      <Output res={res} />
+      <div key={rKey} className="run-flash">
+        <Output res={res} />
+      </div>
     </div>
   );
 }
