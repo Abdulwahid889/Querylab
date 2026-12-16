@@ -4,9 +4,12 @@ import { markVisited, useProgress, resetProgress } from './progress';
 import { usePrefs, setPref, PATHS } from './prefs';
 import LessonSteps from './components/LessonSteps';
 import Tour from './components/Tour';
+import Landing, { LANDING_SECTIONS } from './landing/Landing';
 
+// Empty hash, #home or a landing section anchor shows the landing page; lesson ids open the app.
 function currentId() {
   const h = window.location.hash.replace(/^#\/?/, '');
+  if (h === '' || h === 'home' || LANDING_SECTIONS.includes(h)) return 'home';
   return ALL.some((x) => x.id === h) ? h : 'welcome';
 }
 
@@ -29,10 +32,14 @@ export default function App() {
     localStorage.setItem('querylab-theme', theme);
   }, [theme]);
   useEffect(() => {
-    markVisited(id);
-    window.scrollTo(0, 0);
     setMenu(false);
     setHelp(false);
+    if (id === 'home') {
+      document.title = 'QueryLab · Learn databases by running them';
+      return;
+    }
+    markVisited(id);
+    window.scrollTo(0, 0);
     const item = ALL.find((x) => x.id === id);
     document.title = `${item.title} · QueryLab`;
     // First real lesson after choosing a path: offer the tour once.
@@ -45,12 +52,14 @@ export default function App() {
   const go = (to) => {
     window.location.hash = to;
   };
+  const visitedCount = useMemo(() => ALL.filter((x) => progress.visited[x.id]).length, [progress]);
+  if (id === 'home') return <Landing go={go} theme={theme} setTheme={setTheme} />;
+
   const idx = ALL.findIndex((x) => x.id === id);
   const item = ALL[idx];
   const prev = ALL[idx - 1];
   const next = ALL[idx + 1];
   const solvedCount = Object.keys(progress.solved).length;
-  const visitedCount = useMemo(() => ALL.filter((x) => progress.visited[x.id]).length, [progress]);
   const C = item.C;
 
   const endTour = () => {
@@ -72,7 +81,7 @@ export default function App() {
         <button className="hamburger" onClick={() => setMenu(!menu)} aria-label="Menu">
           ☰
         </button>
-        <a className="brand" href="#welcome">
+        <a className="brand" href="#home">
           <img src="./favicon.svg" alt="" width="24" height="24" /> QueryLab
         </a>
         {prefs.path && <span className="path-chip hide-sm">{PATHS[prefs.path].label}</span>}
