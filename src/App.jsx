@@ -1,3 +1,4 @@
+import { Menu, Sun, Moon, CircleCheck } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { MODULES, ALL } from './lessons';
 import { markVisited, useProgress, resetProgress } from './progress';
@@ -78,8 +79,8 @@ export default function App() {
   return (
     <div className={`app ${menu ? 'menu-open' : ''}`}>
       <header className="topbar">
-        <button className="hamburger" onClick={() => setMenu(!menu)} aria-label="Menu">
-          ☰
+        <button className="quiet icon hamburger" onClick={() => setMenu(!menu)} aria-label="Menu">
+          <Menu className="btn-icon" aria-hidden="true" />
         </button>
         <a className="brand" href="#home">
           <img src="./favicon.svg" alt="" width="24" height="24" /> QueryLab
@@ -87,10 +88,14 @@ export default function App() {
         {prefs.path && <span className="path-chip hide-sm">{PATHS[prefs.path].label}</span>}
         <div className="spacer" />
         <span className="stat" title="Practice questions you got right">
-          ✓ {solvedCount} solved
+          <CircleCheck className="btn-icon" aria-hidden="true" />
+          <span>
+            {solvedCount}
+            <span className="hide-xs"> solved</span>
+          </span>
         </span>
         <div className="help-wrap">
-          <button className="ghost icon help-btn" onClick={() => setHelp(!help)} title="Help" aria-label="Help">
+          <button className="quiet icon help-btn" onClick={() => setHelp(!help)} title="Help" aria-label="Help">
             ?
           </button>
           {help && (
@@ -102,8 +107,8 @@ export default function App() {
             </div>
           )}
         </div>
-        <button className="ghost icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle theme" aria-label="Toggle theme">
-          {theme === 'dark' ? '☀️' : '🌙'}
+        <button className="quiet icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle theme" aria-label="Toggle theme">
+          {theme === 'dark' ? <Sun className="btn-icon" aria-hidden="true" /> : <Moon className="btn-icon" aria-hidden="true" />}
         </button>
       </header>
       <nav className="sidebar">

@@ -1,11 +1,11 @@
-/* Hallmark · shape: Feature Stack, by the owner's spec (LANDING.md) · genre: modern-minimal · theme: Cobalt (shared with the app, src/tokens.css) · hero: Split, copy on 1-6, the live demo on 7-12 · nav: sticky bar, wordmark, four links, two actions · footer: one row, wordmark and line, links, byline · signature: the live demo, a query typing itself and running in real SQLite with each stage's real row count · v2.0.0
+/* Hallmark · shape: Feature Stack, by the owner's spec (LANDING.md) · genre: modern-minimal · theme: Ledger (by request, THEME.md; shared with the app, src/tokens.css) · hero: Split, copy on 1-6, the live demo on 7-12 · nav: sticky bar, wordmark, four links, two actions · footer: one row, wordmark and line, links, byline · signature: the live demo, a query typing itself and running in real SQLite with each stage's real row count · v2.0.0
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · faces: Geist + JetBrains Mono (by request) · copy: owner's brief, labels sentence case per the owner's choice */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the course and practice lists are long by request; set as quiet ruled rows, not cards */
 
 .landing {
   --ld-max: 1120px;
   --ld-pad: clamp(20px, 4vw, 40px);
-  --radius-panel: 14px;
+  --radius-panel: 8px;
   min-height: 100vh;
   background: var(--color-paper);
   color: var(--color-ink);
@@ -131,6 +131,11 @@
 /* ------------------------------------------------------------------ hero */
 .ld-hero {
   padding: clamp(40px, 7vh, 80px) 0 clamp(48px, 7vh, 80px);
+  /* the ledger grid: 1px lines every 24px, behind the hero only */
+  background-image: linear-gradient(var(--color-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: var(--grid-cell) var(--grid-cell);
+  background-position: center top;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .ld-hero-grid {
   display: grid;
@@ -162,9 +167,6 @@
   position: relative;
   padding: var(--space-lg);
   border-radius: var(--radius-panel);
-  /* the one dot field: behind the demo only, on the 8 by 16 cell */
-  background-image: radial-gradient(var(--color-rule-2) 1px, transparent 1.2px);
-  background-size: 16px 16px;
 }
 
 /* ------------------------------------------------------------------ live demo */
@@ -172,7 +174,7 @@
   background: var(--color-surface);
   border: var(--rule-hair) solid var(--color-rule-2);
   border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-pop);
+  box-shadow: 0 1px 0 var(--color-rule);
   overflow: hidden;
 }
 .ld-demo-head {
@@ -214,6 +216,7 @@
 }
 .ld-kw {
   color: var(--color-code-keyword);
+  font-weight: 700;
 }
 .ld-caret {
   display: inline-block;
@@ -525,6 +528,7 @@ details[open] > summary .ld-chev {
 }
 .ld-code-dim {
   color: var(--color-code-comment);
+  font-style: italic;
   margin-top: var(--space-xs);
 }
 .ld-code-dim:first-child {

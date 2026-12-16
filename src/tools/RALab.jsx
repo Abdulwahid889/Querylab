@@ -1,3 +1,4 @@
+import { Lightbulb, Play } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useDb } from '../components/useDb';
 import ResultTable from '../components/ResultTable';
@@ -150,7 +151,8 @@ export default function RALab({ initialDb = 'company', initialExpr, compact = fa
       </div>
       <div className="ex-actions">
         <button className="primary" onClick={() => run()} disabled={!db}>
-          ▶ Evaluate
+          <Play className="btn-icon" aria-hidden="true" />
+          Evaluate
         </button>
         <label className="check">
           <input type="checkbox" checked={showSql} onChange={(e) => setShowSql(e.target.checked)} /> Show the SQL it becomes
@@ -161,7 +163,12 @@ export default function RALab({ initialDb = 'company', initialExpr, compact = fa
         <div className="error-box">
           <div className="error-title">Couldn't evaluate</div>
           <code>{out.error.message}</code>
-          {out.error.hint && <div className="hint">💡 {out.error.hint}</div>}
+          {out.error.hint && (
+            <div className="hint">
+              <Lightbulb className="btn-icon" aria-hidden="true" />
+              {out.error.hint}
+            </div>
+          )}
         </div>
       )}
       {out?.ok && (

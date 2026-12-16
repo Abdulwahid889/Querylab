@@ -1,3 +1,4 @@
+import { CircleCheck, CircleX, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
 import SqlEditor from './SqlEditor';
 import ResultTable from './ResultTable';
@@ -43,7 +44,7 @@ export default function RAExercise({ id, db: datasetId = 'company', prompt, solu
   return (
     <div className={`exercise ${solved ? 'is-solved' : ''}`}>
       <div className="ex-head">
-        <span className="tag tag-ex">{solved ? '✓ Solved' : 'RA practice'}</span>
+        <span className="tag tag-ex">{solved ? 'Solved' : 'RA practice'}</span>
         <div className="ex-prompt">{prompt}</div>
       </div>
       <details className="schema-details">
@@ -77,8 +78,14 @@ export default function RAExercise({ id, db: datasetId = 'company', prompt, solu
           {showSol ? 'Hide solution' : 'Show solution'}
         </button>
       </div>
-      {verdict && <div className={verdict.same ? 'verdict good' : 'verdict bad'}>{verdict.same ? '✓ Correct! Same relation as the expected answer.' : `✗ Not yet. ${verdict.why}`}</div>}
-      {showHint && <div className="hint-box">💡 {hint}</div>}
+      {verdict && <div className={verdict.same ? 'verdict good' : 'verdict bad'}>{verdict.same ? <CircleCheck className="btn-icon" aria-hidden="true" /> : <CircleX className="btn-icon" aria-hidden="true" />}
+          {verdict.same ? 'Correct! Same relation as the expected answer.' : `Not yet. ${verdict.why}`}</div>}
+      {showHint && (
+        <div className="hint-box">
+          <Lightbulb className="btn-icon" aria-hidden="true" />
+          {hint}
+        </div>
+      )}
       {showSol && (
         <pre className="solution">
           {solution}

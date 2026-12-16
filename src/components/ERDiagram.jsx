@@ -1,18 +1,47 @@
-// Tiny Chen-notation ER renderer (rectangles, ellipses, diamonds) driven by plain data.
+// Chen-notation ER renderer (rectangles, ellipses, diamonds) driven by plain data.
+// Shapes are sized to their measured labels, lines stop at shape borders, and the
+// viewBox is fitted to the real bounding box of everything drawn, plus padding.
+import { useLayoutEffect, useRef, useState, useEffect } from 'react';
 
-const EW = 120;
+const EW = 120; // minimum entity width
 const EH = 42;
-const RW = 62;
-const RH = 34;
+const RW = 62; // minimum diamond half-width
+const RH = 34; // diamond half-height
+const ARY = 17; // attribute ellipse half-height
+const PAD = 24;
 
-function centerOf(model, id) {
-  const e = model.entities.find((x) => x.id === id);
-  if (e) return [e.x, e.y];
-  const r = (model.relationships || []).find((x) => x.id === id);
-  if (r) return [r.x, r.y];
-  const a = (model.attributes || []).find((x) => x.id === id);
-  if (a) return [a.x, a.y];
-  return [0, 0];
+// Rough text widths used before the real measurement lands.
+const estimate = (s, px) => s.length * px * 0.58;
+
+function layout(model, m) {
+  const shapes = new Map();
+  for (const e of model.entities) {
+    const tw = m.ent[e.id] ?? estimate(e.name, 15.5);
+    shapes.set(e.id, { kind: 'rect', x: e.x, y: e.y, hw: Math.max(EW, tw + 32) / 2, hh: EH / 2 });
+  }
+  for (const r of model.relationships || []) {
+    const tw = m.rel[r.id] ?? estimate(r.name, 14);
+    // text sits on the middle band; at y = ±8 the diamond is (1 - 8/RH) as wide as at its centre
+    const hw = Math.max(RW, (tw / 2 + 10) / (1 - 8 / RH));
+    shapes.set(r.id, { kind: 'diamond', x: r.x, y: r.y, hw, hh: RH });
+  }
+  for (const a of model.attributes || []) {
+    const tw = m.attr[a.id] ?? estimate(a.name, 14);
+    shapes.set(a.id, { kind: 'ellipse', x: a.x, y: a.y, hw: Math.max(40, tw / 2 + 18), hh: ARY });
+  }
+  return shapes;
+}
+
+// Point on a shape's border in the direction of (tx, ty).
+function edge(s, tx, ty) {
+  const dx = tx - s.x;
+  const dy = ty - s.y;
+  if (!dx && !dy) return [s.x, s.y];
+  let k;
+  if (s.kind === 'rect') k = Math.min(s.hw / Math.abs(dx || 1e-9), s.hh / Math.abs(dy || 1e-9));
+  else if (s.kind === 'ellipse') k = 1 / Math.sqrt((dx / s.hw) ** 2 + (dy / s.hh) ** 2);
+  else k = 1 / (Math.abs(dx) / s.hw + Math.abs(dy) / s.hh);
+  return [s.x + dx * k, s.y + dy * k];
 }
 
 function offsetLine(x1, y1, x2, y2, d) {
@@ -24,31 +53,72 @@ function offsetLine(x1, y1, x2, y2, d) {
   return [x1 + ox, y1 + oy, x2 + ox, y2 + oy];
 }
 
-// Point where a segment from (x1,y1) toward the box center (cx,cy) hits the box edge.
-function boxEdge(cx, cy, x1, y1, w, h) {
-  const dx = x1 - cx;
-  const dy = y1 - cy;
-  if (dx === 0 && dy === 0) return [cx, cy];
-  const sx = w / 2 / Math.abs(dx || 1e-9);
-  const sy = h / 2 / Math.abs(dy || 1e-9);
-  const s = Math.min(sx, sy);
-  return [cx + dx * s, cy + dy * s];
-}
+const EMPTY = { attr: {}, ent: {}, rel: {} };
 
-export default function ERDiagram({ model, width = 960, height = 560, highlight = [], dim = false }) {
+export default function ERDiagram({ model, highlight = [], dim = false }) {
   const hl = new Set(highlight);
   const cls = (id) => (hl.size ? (hl.has(id) ? 'er-hl' : dim ? 'er-dim' : '') : '');
+  const contentRef = useRef(null);
+  const [metrics, setMetrics] = useState(EMPTY);
+  const [box, setBox] = useState(null);
+  const [fontsTick, setFontsTick] = useState(0);
+
+  // Re-measure once web fonts have loaded (Geist is wider than the fallback).
+  useEffect(() => {
+    let alive = true;
+    document.fonts?.ready.then(() => alive && setFontsTick((t) => t + 1));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    setMetrics(EMPTY);
+    setBox(null);
+  }, [fontsTick, model]);
+
+  // 1. measure every label (shapes grow to fit), 2. fit the viewBox to what was drawn.
+  useLayoutEffect(() => {
+    const root = contentRef.current;
+    if (!root) return;
+    const next = { attr: {}, ent: {}, rel: {} };
+    root.querySelectorAll('text[data-kind]').forEach((t) => {
+      next[t.dataset.kind][t.dataset.id] = t.getComputedTextLength();
+    });
+    const same = ['attr', 'ent', 'rel'].every((k) => Object.keys(next[k]).every((id) => Math.abs((metrics[k][id] ?? -1) - next[k][id]) < 0.5));
+    if (!same) {
+      setMetrics(next);
+      return;
+    }
+    const b = root.getBBox();
+    const fit = { x: Math.floor(b.x - PAD), y: Math.floor(b.y - PAD), w: Math.ceil(b.width + 2 * PAD), h: Math.ceil(b.height + 2 * PAD) };
+    if (!box || fit.x !== box.x || fit.y !== box.y || fit.w !== box.w || fit.h !== box.h) setBox(fit);
+  });
+
+  const shapes = layout(model, metrics);
+  const S = (id) => shapes.get(id) || { kind: 'rect', x: 0, y: 0, hw: 1, hh: 1 };
   const lines = [];
   const labels = [];
 
+  // attribute → owner: from the ellipse border to the owner's border
   for (const a of model.attributes || []) {
-    const [x2, y2] = centerOf(model, a.of);
-    lines.push(<line key={`al-${a.id}`} x1={a.x} y1={a.y} x2={x2} y2={y2} className={`er-line ${cls(a.id)}`} />);
+    const sa = S(a.id);
+    const so = S(a.of);
+    const [x1, y1] = edge(sa, so.x, so.y);
+    const [x2, y2] = edge(so, sa.x, sa.y);
+    lines.push(<line key={`al-${a.id}`} x1={x1} y1={y1} x2={x2} y2={y2} className={`er-line ${cls(a.id)}`} />);
   }
+
+  // relationship → entity: from the diamond border, through any bend points, to the entity border
   for (const r of model.relationships || []) {
+    const sr = S(r.id);
     r.links.forEach((l, i) => {
-      const [ex, ey] = centerOf(model, l.to);
-      const pts = [[r.x, r.y], ...(l.via ? [l.via] : []), [ex, ey]];
+      const se = S(l.to);
+      const via = l.via ? [l.via] : [];
+      const firstTarget = via[0] || [se.x, se.y];
+      const lastFrom = via.length ? via[via.length - 1] : [sr.x, sr.y];
+      const start = edge(sr, firstTarget[0], firstTarget[1]);
+      const end = edge(se, lastFrom[0], lastFrom[1]);
+      const pts = [start, ...via, end];
       const k = `rl-${r.id}-${i}`;
       const c = `er-line ${cls(r.id)}`;
       if (l.total) {
@@ -61,17 +131,17 @@ export default function ERDiagram({ model, width = 960, height = 560, highlight 
       } else {
         lines.push(<polyline key={k} points={pts.map((p) => p.join(',')).join(' ')} className={c} fill="none" />);
       }
-      // cardinality label close to the entity
+      // cardinality label just outside the entity, beside the line
       const prev = pts[pts.length - 2];
-      const [bx, by] = boxEdge(ex, ey, prev[0], prev[1], EW + 4, EH + 4);
+      const [bx, by] = end;
       const dx = prev[0] - bx;
       const dy = prev[1] - by;
       const len = Math.hypot(dx, dy) || 1;
-      const lx = bx + (dx / len) * 16 + (-dy / len) * 10;
-      const ly = by + (dy / len) * 16 + (dx / len) * 10;
+      const lx = bx + (dx / len) * 16 + (-dy / len) * 11;
+      const ly = by + (dy / len) * 16 + (dx / len) * 11;
       if (l.card) {
         labels.push(
-          <text key={`${k}-c`} x={lx} y={ly + 4} className={`er-card ${cls(r.id)}`} textAnchor="middle">
+          <text key={`${k}-c`} x={lx} y={ly + 5} className={`er-card ${cls(r.id)}`} textAnchor="middle">
             {l.card}
           </text>
         );
@@ -86,43 +156,65 @@ export default function ERDiagram({ model, width = 960, height = 560, highlight 
     });
   }
 
+  // before the first fit, use the shapes' own extent
+  let vb = box;
+  if (!vb) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const s of shapes.values()) {
+      x0 = Math.min(x0, s.x - s.hw);
+      y0 = Math.min(y0, s.y - s.hh);
+      x1 = Math.max(x1, s.x + s.hw);
+      y1 = Math.max(y1, s.y + s.hh);
+    }
+    vb = { x: x0 - PAD - 16, y: y0 - PAD - 16, w: x1 - x0 + 2 * PAD + 32, h: y1 - y0 + 2 * PAD + 32 };
+  }
+
   return (
-    <svg className="er" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="ER diagram">
-      <g>{lines}</g>
-      {(model.relationships || []).map((r) => {
-        const pts = (dx, dy) => `${r.x},${r.y - RH - dy} ${r.x + RW + dx},${r.y} ${r.x},${r.y + RH + dy} ${r.x - RW - dx},${r.y}`;
-        return (
-          <g key={r.id} className={`er-rel ${cls(r.id)}`}>
-            <polygon points={pts(0, 0)} className="er-shape" />
-            {r.identifying && <polygon points={pts(-8, -5)} className="er-shape inner" />}
-            <text x={r.x} y={r.y + 4} textAnchor="middle" className="er-text small">
-              {r.name}
-            </text>
-          </g>
-        );
-      })}
-      {(model.attributes || []).map((a) => {
-        const rx = Math.max(42, a.name.length * 4.6 + 18);
-        return (
-          <g key={a.id} className={`er-attr ${cls(a.id)}`}>
-            <ellipse cx={a.x} cy={a.y} rx={rx} ry={17} className={`er-shape ${a.derived ? 'dashed' : ''}`} />
-            {a.multi && <ellipse cx={a.x} cy={a.y} rx={rx - 4} ry={13} className="er-shape inner" />}
-            <text x={a.x} y={a.y + 4} textAnchor="middle" className={`er-text small ${a.key ? 'u' : ''} ${a.partial ? 'du' : ''}`}>
-              {a.name}
-            </text>
-          </g>
-        );
-      })}
-      {model.entities.map((e) => (
-        <g key={e.id} className={`er-ent ${cls(e.id)}`}>
-          <rect x={e.x - EW / 2} y={e.y - EH / 2} width={EW} height={EH} rx={3} className="er-shape" />
-          {e.weak && <rect x={e.x - EW / 2 + 5} y={e.y - EH / 2 + 5} width={EW - 10} height={EH - 10} rx={2} className="er-shape inner" />}
-          <text x={e.x} y={e.y + 5} textAnchor="middle" className="er-text bold">
-            {e.name}
-          </text>
-        </g>
-      ))}
-      <g>{labels}</g>
+    <svg className="er" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style={{ maxWidth: `${Math.round(vb.w * 1.05)}px` }} role="img" aria-label="ER diagram">
+      <g ref={contentRef}>
+        <g>{lines}</g>
+        {(model.relationships || []).map((r) => {
+          const s = S(r.id);
+          const pts = (dx, dy) => `${r.x},${r.y - s.hh - dy} ${r.x + s.hw + dx},${r.y} ${r.x},${r.y + s.hh + dy} ${r.x - s.hw - dx},${r.y}`;
+          return (
+            <g key={r.id} className={`er-rel ${cls(r.id)}`}>
+              <polygon points={pts(0, 0)} className="er-shape" />
+              {r.identifying && <polygon points={pts(-9, -5)} className="er-shape inner" />}
+              <text x={r.x} y={r.y + 5} textAnchor="middle" className="er-text small" data-kind="rel" data-id={r.id}>
+                {r.name}
+              </text>
+            </g>
+          );
+        })}
+        {(model.attributes || []).map((a) => {
+          const s = S(a.id);
+          return (
+            <g key={a.id} className={`er-attr ${cls(a.id)}`}>
+              <ellipse cx={a.x} cy={a.y} rx={s.hw} ry={s.hh} className={`er-shape ${a.derived ? 'dashed' : ''}`} />
+              {a.multi && <ellipse cx={a.x} cy={a.y} rx={s.hw - 4} ry={s.hh - 4} className="er-shape inner" />}
+              <text x={a.x} y={a.y + 5} textAnchor="middle" className={`er-text small ${a.key ? 'u' : ''} ${a.partial ? 'du' : ''}`} data-kind="attr" data-id={a.id}>
+                {a.name}
+              </text>
+            </g>
+          );
+        })}
+        {model.entities.map((e) => {
+          const s = S(e.id);
+          return (
+            <g key={e.id} className={`er-ent ${cls(e.id)}`}>
+              <rect x={e.x - s.hw} y={e.y - s.hh} width={s.hw * 2} height={s.hh * 2} rx={3} className="er-shape" />
+              {e.weak && <rect x={e.x - s.hw + 5} y={e.y - s.hh + 5} width={s.hw * 2 - 10} height={s.hh * 2 - 10} rx={2} className="er-shape inner" />}
+              <text x={e.x} y={e.y + 6} textAnchor="middle" className="er-text bold" data-kind="ent" data-id={e.id}>
+                {e.name}
+              </text>
+            </g>
+          );
+        })}
+        <g>{labels}</g>
+      </g>
     </svg>
   );
 }

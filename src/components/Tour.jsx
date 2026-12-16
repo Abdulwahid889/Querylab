@@ -4,7 +4,7 @@ import { useEffect, useState, useLayoutEffect } from 'react';
 const STEPS = [
   { sel: '.sidebar', text: 'This is the course map. Lessons go top to bottom. A filled dot means you have opened that page.', place: 'right' },
   { sel: '.lesson-steps', text: 'Lessons are split into small steps. Read one, try the example, then press Next. You can switch to "Whole page" any time.', place: 'bottom' },
-  { sel: '.sqlblock', text: 'Every grey box like this is a real database. Press ▶ Run (or Ctrl/⌘ + Enter) to run the SQL. Change it and run again, you cannot break anything.', place: 'bottom' },
+  { sel: '.sqlblock', text: 'Every box like this is a real database. Press Run (or Ctrl/⌘ + Enter) to run the SQL. Change it and run again, you cannot break anything.', place: 'bottom' },
   { sel: '.stat', text: 'Practice questions check your answer automatically. Your score shows up here and is saved in this browser.', place: 'bottom' },
   { sel: '.help-btn', text: 'Lost? Press ? to replay this tour, change your learning path or open the glossary.', place: 'bottom' },
 ];

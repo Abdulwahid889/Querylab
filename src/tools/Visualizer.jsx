@@ -1,3 +1,4 @@
+import { Lightbulb, Play } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import SqlEditor from '../components/SqlEditor';
 import ResultTable from '../components/ResultTable';
@@ -144,7 +145,8 @@ export default function Visualizer({ initialDb = 'company', initialSql, compact 
       <SqlEditor value={text} onChange={setText} onRun={() => go()} schema={schema} minHeight={110} />
       <div className="ex-actions">
         <button className="primary" onClick={() => go()} disabled={!db}>
-          ▶ Visualize
+          <Play className="btn-icon" aria-hidden="true" />
+          Visualize
         </button>
         <span className="muted small">Ctrl/⌘ + Enter also works</span>
       </div>
@@ -153,7 +155,12 @@ export default function Visualizer({ initialDb = 'company', initialSql, compact 
         <div className="error-box">
           <div className="error-title">Can't replay this one</div>
           <code>{state.error.message}</code>
-          {state.error.hint && <div className="hint">💡 {state.error.hint}</div>}
+          {state.error.hint && (
+            <div className="hint">
+              <Lightbulb className="btn-icon" aria-hidden="true" />
+              {state.error.hint}
+            </div>
+          )}
         </div>
       )}
 
@@ -197,7 +204,7 @@ export default function Visualizer({ initialDb = 'company', initialSql, compact 
 
 function StageCard({ s, index }) {
   const rowClass = s.keep ? (_, r) => (s.keep[r] === 1 ? 'keep' : 'drop') : undefined;
-  const rowStyle = s.groups ? (_, r) => ({ background: `hsla(${(s.groups[r] * 67) % 360}, 70%, 55%, 0.16)` }) : undefined;
+  const rowStyle = s.groups ? (_, r) => ({ background: `var(--color-band-${(s.groups[r] % 6) + 1})` }) : undefined;
   return (
     <div className="stage">
       <div className="stage-head">
