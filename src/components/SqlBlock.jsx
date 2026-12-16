@@ -62,6 +62,7 @@ export default function SqlBlock({ db: datasetId = 'company', setup = '', code, 
       </div>
       <SqlEditor value={text} onChange={setText} onRun={run} schema={schema} minHeight={height} apiRef={editor} />
       {error && <div className="error-box">Could not start the database: {error}</div>}
+      {!error && !res && <p className="run-empty">{db ? 'Press Run to see the result.' : 'Starting the database…'}</p>}
       <div key={runs} className="run-flash">
         <Output res={res} />
       </div>

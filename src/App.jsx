@@ -131,7 +131,7 @@ export default function App() {
           {item.title}
         </span>
         <div className="spacer" />
-        <button className="ghost tb-search" onClick={() => setPalette(true)} aria-label="Go to a page" title="Go to a page">
+        <button className="ghost tb-search" onClick={() => setPalette(true)} title="Go to a page">
           <Search className="btn-icon" aria-hidden="true" />
           <span className="tb-search-label">Go to</span>
           <span className="kbd-hint" aria-hidden="true">
@@ -222,6 +222,7 @@ export default function App() {
           Reset progress
         </button>
       </nav>
+      {menu && <div className="drawer-scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
       <main className="content-wrap">
       <div className="content">
         <div className="crumb">{item.module}</div>
