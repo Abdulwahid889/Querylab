@@ -65,7 +65,7 @@ export const MODULES = [
       { id: 'p-sqla', title: 'P4 · SQL set A: basics', C: PracticeSqlA, level: 1 },
       { id: 'p-sqlb', title: 'P5 · SQL set B: joins & groups', C: PracticeSqlB, level: 2 },
       { id: 'p-sqlc', title: 'P6 · SQL set C: nested queries', C: PracticeSqlC, level: 3 },
-      { id: 'p-ra', title: 'P7 · Relational algebra set', C: PracticeRA, level: 3 },
+      { id: 'p-ra', title: 'P7 · Relational algebra set', C: PracticeRA, level: 2 },
       { id: 'p-nf', title: 'P8 · Normalize: bike rentals', C: PracticeNormalize, level: 3 },
       { id: 'p-build', title: 'P9 · Build the 3NF design in SQL', C: PracticeBuild, level: 3 },
       { id: 'p-q1', title: 'Mock quiz 1 · design', C: MockQuiz1, level: 2 },

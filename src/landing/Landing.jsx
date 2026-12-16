@@ -49,6 +49,29 @@ function leads() {
 const moduleName = (t) => t.replace(/^\d+\s*·\s*/, '');
 const moduleNo = (t) => (t.match(/^(\d+)\s*·/) || [])[1];
 const LEVELS = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
+const PRACTICE_TOPIC = {
+  'p-er': 'Design',
+  'p-map': 'Design',
+  'p-con': 'Design',
+  'p-sqla': 'SQL',
+  'p-sqlb': 'SQL',
+  'p-sqlc': 'SQL',
+  'p-ra': 'Relational algebra',
+  'p-nf': 'Normalization',
+  'p-build': 'Normalization',
+  'p-q1': 'Mock quizzes',
+  'p-q2': 'Mock quizzes',
+};
+function groupPractice(items) {
+  const groups = [];
+  for (const it of items) {
+    const topic = PRACTICE_TOPIC[it.id] || 'More practice';
+    let g = groups.find((x) => x.topic === topic);
+    if (!g) groups.push((g = { topic, items: [] }));
+    g.items.push(it);
+  }
+  return groups;
+}
 
 const INSIDE = [
   ['ER diagrams', 'er-basics', 'Entities, attributes, relationships, weak entities.'],
@@ -273,6 +296,7 @@ export default function Landing({ go, theme, setTheme }) {
   const learnModules = MODULES.filter((m) => m.title === 'Start here' || moduleNo(m.title));
   const practice = MODULES.find((m) => m.title === 'Practice activities')?.items || [];
   const firstNumbered = MODULES.find((m) => moduleNo(m.title));
+  const practiceGroups = groupPractice(practice);
 
   // Returning visitor: the most recently opened lesson.
   const last = useMemo(() => {
@@ -438,32 +462,47 @@ export default function Landing({ go, theme, setTheme }) {
               <article className="ld-card" id="practice">
                 <h3 className="ld-h3">Exam-style practice, auto-checked.</h3>
                 <p className="ld-muted">{practice.length} practice sets and mock quizzes. SQL and relational algebra answers are checked by running them.</p>
-                <ol className="ld-lessons ld-practice">
-                  {practice.map((it) => {
-                    const [num, ...rest] = it.title.split(' · ');
-                    const short = rest.length ? rest.join(' · ') : num;
-                    return (
-                      <li key={it.id}>
-                        <a href={`#${it.id}`} className="ld-row">
-                          <span className="ld-no">{rest.length ? num.replace('Mock quiz ', 'Q') : ''}</span>
-                          <span className="ld-row-text">
-                            <span className="ld-row-title">{rest.length && num.startsWith('Mock') ? `Mock quiz: ${short}` : short}</span>
-                            {L[it.id] && <span className="ld-row-desc">{L[it.id]}</span>}
+                <ol className="ld-course ld-practice">
+                  {practiceGroups.map((g, gi) => (
+                    <li key={g.topic} className="ld-module">
+                      <details open={gi === 0}>
+                        <summary className="ld-module-name">
+                          <span className="ld-module-title">{g.topic}</span>
+                          <span className="ld-module-count">
+                            {g.items.length} {g.topic === 'Mock quizzes' ? (g.items.length === 1 ? 'quiz' : 'quizzes') : g.items.length === 1 ? 'set' : 'sets'}
                           </span>
-                          {it.level && (
-                            <span className={`ld-level lv-${it.level}`} title={`Difficulty: ${LEVELS[it.level]}`}>
-                              <span className="ld-level-cells" aria-hidden="true">
-                                <i />
-                                <i />
-                                <i />
-                              </span>
-                              {LEVELS[it.level]}
-                            </span>
-                          )}
-                        </a>
-                      </li>
-                    );
-                  })}
+                          <ChevronDown className="ld-chev" aria-hidden="true" />
+                        </summary>
+                        <ol className="ld-lessons">
+                          {g.items.map((it) => {
+                            const [num, ...rest] = it.title.split(' · ');
+                            const short = rest.length ? rest.join(' · ') : num;
+                            return (
+                              <li key={it.id}>
+                                <a href={`#${it.id}`} className="ld-row">
+                                  <span className="ld-no">{rest.length ? num.replace('Mock quiz ', 'Q') : ''}</span>
+                                  <span className="ld-row-text">
+                                    <span className="ld-row-title">{rest.length && num.startsWith('Mock') ? `Mock quiz: ${short}` : short}</span>
+                                    {L[it.id] && <span className="ld-row-desc">{L[it.id]}</span>}
+                                  </span>
+                                  {it.level && (
+                                    <span className={`ld-level lv-${it.level}`} title={`Difficulty: ${LEVELS[it.level]}`}>
+                                      <span className="ld-level-cells" aria-hidden="true">
+                                        <i />
+                                        <i />
+                                        <i />
+                                      </span>
+                                      {LEVELS[it.level]}
+                                    </span>
+                                  )}
+                                </a>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </details>
+                    </li>
+                  ))}
                 </ol>
                 <a className="ld-card-link" href={`#${practice[0]?.id || 'p-er'}`}>
                   Pick a practice set
