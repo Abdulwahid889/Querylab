@@ -102,7 +102,7 @@ export default function ERDiagram({ model, width = 960, height = 560, highlight 
         );
       })}
       {(model.attributes || []).map((a) => {
-        const rx = Math.max(38, a.name.length * 4.3 + 16);
+        const rx = Math.max(42, a.name.length * 4.6 + 18);
         return (
           <g key={a.id} className={`er-attr ${cls(a.id)}`}>
             <ellipse cx={a.x} cy={a.y} rx={rx} ry={17} className={`er-shape ${a.derived ? 'dashed' : ''}`} />

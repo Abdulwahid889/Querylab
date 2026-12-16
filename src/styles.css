@@ -2,6 +2,7 @@
  * nav: kept shell, top bar over a course-map sidebar · signature: the live SQL editor card, graphite editor over a real result table · states: loading, empty, error, solved
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · faces: Geist + JetBrains Mono (by request, REDESIGN.md) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H3 E4 S4 R4 V3 · weakest: V, voice is the course's own copy, kept verbatim */
+/* Hallmark · waive 34 · overflow-x: clip on html only (base.css) · on body it broke the sticky top bar while scrolling (user bug report); html clip still propagates to the viewport, so no sideways scroll */
 /* Hallmark · waive 56 · th is sticky inside .table-wrap (overflow: auto) · it sticks to its own scroll box, never to the page, so it cannot meet the top bar */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -318,6 +319,21 @@ h4 {
   border-right: var(--rule-hair) solid var(--color-rule);
   padding: var(--space-md) var(--space-sm) var(--space-xl);
   background: var(--color-paper-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule-2) transparent;
+}
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: var(--color-rule-2);
+  border-radius: var(--radius-pill);
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
 }
 .progress-bar {
   height: 4px;
@@ -1210,10 +1226,10 @@ svg.er {
 .er-text {
   fill: var(--color-ink);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 15.5px;
 }
 .er-text.small {
-  font-size: 11.5px;
+  font-size: 14px;
 }
 .er-text.bold {
   font-weight: 650;
@@ -1227,12 +1243,12 @@ svg.er {
 .er-card {
   fill: var(--color-accent-text);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
   font-family: var(--font-mono);
 }
 .er-role {
   fill: var(--color-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .er-dim {
   opacity: 0.25;
