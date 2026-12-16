@@ -39,15 +39,15 @@ export default function SchemaPanel({ db, tick = 0, onInsert, onTableClick, open
                 <button type="button" className="sp-col" onClick={() => onInsert?.(c.name)} title={`Insert ${c.name}${c.fk ? ` (references ${c.fk})` : ''}`}>
                   <span className="sp-col-name">{c.name}</span>
                   {c.pk && (
-                    <span className="sp-badge sp-pk">
+                    <span className="sp-badge sp-pk" title="Primary key">
                       <KeyRound aria-hidden="true" />
-                      PK
+                      <span className="sr-only">primary key</span>
                     </span>
                   )}
                   {c.fk && (
-                    <span className="sp-badge sp-fk">
+                    <span className="sp-badge sp-fk" title={`Foreign key to ${c.fk}`}>
                       <Link2 aria-hidden="true" />
-                      FK
+                      <span className="sr-only">foreign key to {c.fk}</span>
                     </span>
                   )}
                   <span className="sp-type">{c.type || 'any'}</span>

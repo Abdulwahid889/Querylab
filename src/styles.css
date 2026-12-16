@@ -426,15 +426,110 @@ h4 {
 }
 
 /* ================================================================ content column */
+/* One wide column for every box (up to --content-max), the schema rail beside it when the page has SQL.
+   Prose keeps the reading measure but starts at the same left edge, so it reads as one column. */
+.content-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, var(--content-max));
+  justify-content: center;
+  align-items: start;
+  column-gap: 20px;
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  min-width: 0;
+}
 .content {
-  padding: var(--space-xl) var(--space-2xl) var(--space-3xl);
-  width: 100%;
-  max-width: calc(var(--measure) + 2 * var(--space-2xl));
-  margin-inline: auto;
+  min-width: 0;
   font-size: var(--text-body);
 }
-.content.wide {
-  max-width: calc(var(--measure-wide) + 2 * var(--space-2xl));
+.content
+  :is(p, ul, ol, h3, h4, .lead, .callout, .key-idea, blockquote):not(:is(.sqlblock, .exercise, .quiz, .viz, .ra, .fdlab, .playground, .stepper, .reveal, .checklist, .callout, .cards, td) *) {
+  max-width: var(--measure);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the page's schema rail */
+.page-schema {
+  display: none;
+}
+@media (min-width: 75rem) {
+  .content-wrap:has(> .page-schema) {
+    grid-template-columns: minmax(0, var(--content-max)) var(--rail-w);
+  }
+  .page-schema {
+    display: block;
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--space-md));
+    max-height: calc(100vh - var(--topbar-h) - 2 * var(--space-md));
+    overflow: auto;
+    scrollbar-width: thin;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+  .ps-fab {
+    display: none !important;
+  }
+}
+.ps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+}
+.page-schema .ps-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-base);
+}
+.ps-title {
+  font-weight: 650;
+  font-size: var(--text-sm);
+}
+.ps-tip {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm) 0;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.ps-fab {
+  position: fixed;
+  right: var(--space-md);
+  bottom: var(--space-md);
+  z-index: var(--z-dropdown);
+  box-shadow: var(--shadow-pop);
+}
+.ps-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  max-height: 70vh;
+  overflow: auto;
+  z-index: var(--z-modal);
+  background: var(--color-surface);
+  border-top: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  box-shadow: var(--shadow-pop);
+}
+.ps-sheet-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  background: var(--color-paper-2);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.ps-sheet-bar .ps-head {
+  flex: 1;
+  border-bottom: 0;
 }
 .content > p,
 .content p:not([class]) {
@@ -566,32 +661,6 @@ h4 {
   background: var(--color-graphite);
   color: var(--color-graphite-ink);
 }
-.sql-body.with-schema {
-  display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-}
-.sql-main {
-  min-width: 0;
-}
-.sql-schema {
-  border-right: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-paper-2);
-  max-height: 420px;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.exercise .sql-body.with-schema {
-  gap: var(--space-md);
-}
-.exercise .sql-schema {
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-input);
-  align-self: start;
-}
-.ex-schema-btn {
-  margin-left: auto;
-}
-
 /* schema panel: tables, columns, types, keys */
 .schema-panel {
   padding: var(--space-xs) 0;
@@ -629,9 +698,7 @@ h4 {
   color: var(--color-muted);
 }
 .sp-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sp-count {
   margin-left: auto;
@@ -647,6 +714,7 @@ h4 {
 }
 .sp-col {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2xs);
   width: 100%;
@@ -666,9 +734,7 @@ h4 {
   background: var(--color-accent-wash-2);
 }
 .sp-col-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sp-type {
   margin-left: auto;
@@ -680,12 +746,9 @@ h4 {
 .sp-badge {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   flex: none;
-  font-size: 10px;
-  font-weight: 700;
   line-height: 1;
-  padding: 2px 4px;
+  padding: 2px;
   border-radius: var(--radius-sm);
   border: var(--rule-hair) solid;
 }
@@ -867,7 +930,7 @@ h4 {
 .sqlblock .output,
 .sqlblock .error-box,
 .sqlblock .ok-box {
-  margin: var(--space-sm);
+  margin: var(--space-sm) var(--space-xs);
 }
 
 /* ================================================================ result tables: a real data tool */
@@ -905,7 +968,16 @@ td {
 /* spreadsheet grid: every cell ruled, data in mono */
 table.grid td {
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
+}
+table.grid th,
+table.grid td {
+  padding-inline: var(--space-xs);
+}
+/* long column names may break after an underscore when the grid is short of room */
+table.grid th {
+  white-space: normal;
+  vertical-align: bottom;
 }
 table.grid th + th,
 table.grid td + td {
@@ -1884,7 +1956,7 @@ svg.er {
   .menu-open .sidebar {
     transform: none;
   }
-  .content {
+  .content-wrap {
     padding: var(--space-lg) var(--space-md) var(--space-2xl);
   }
   h1 {
@@ -1904,17 +1976,6 @@ svg.er {
   .pg-side {
     position: static;
     max-height: none;
-  }
-  .sql-body.with-schema {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sql-schema {
-    max-height: 240px;
-    border-right: 0;
-    border-bottom: var(--rule-hair) solid var(--color-rule);
-  }
-  .exercise .sql-body.with-schema {
-    gap: var(--space-sm);
   }
   .hide-xs,
   .block-head .kbd-hint {

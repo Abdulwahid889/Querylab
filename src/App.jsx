@@ -5,6 +5,7 @@ import { markVisited, useProgress, resetProgress } from './progress';
 import { usePrefs, setPref, PATHS } from './prefs';
 import LessonSteps from './components/LessonSteps';
 import Tour from './components/Tour';
+import { PageSchemaProvider, PageSchemaRail } from './components/PageSchema';
 import Landing, { LANDING_SECTIONS } from './landing/Landing';
 
 // Empty hash, #home or a landing section anchor shows the landing page; lesson ids open the app.
@@ -77,6 +78,7 @@ export default function App() {
   }
 
   return (
+    <PageSchemaProvider pageKey={id}>
     <div className={`app ${menu ? 'menu-open' : ''}`}>
       <header className="topbar">
         <button className="quiet icon hamburger" onClick={() => setMenu(!menu)} aria-label="Menu">
@@ -107,7 +109,7 @@ export default function App() {
             </div>
           )}
         </div>
-        <button className="quiet icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle theme" aria-label="Toggle theme">
+        <button className="ghost icon theme-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-label="Toggle theme">
           {theme === 'dark' ? <Sun className="btn-icon" aria-hidden="true" /> : <Moon className="btn-icon" aria-hidden="true" />}
         </button>
       </header>
@@ -136,7 +138,8 @@ export default function App() {
           Reset progress
         </button>
       </nav>
-      <main className={`content ${item.wide ? 'wide' : ''}`}>
+      <main className="content-wrap">
+      <div className="content">
         <div className="crumb">{item.module}</div>
         <h1>{item.title}</h1>
         {body}
@@ -155,8 +158,11 @@ export default function App() {
           )}
         </div>}
         <footer className="foot muted small">QueryLab · an independent study aid. All sample data is made up. SQL runs locally in your browser via SQLite (sql.js).</footer>
+      </div>
+      <PageSchemaRail />
       </main>
       {touring && <Tour onDone={endTour} />}
     </div>
+    </PageSchemaProvider>
   );
 }

@@ -18,7 +18,7 @@ const theme = EditorView.theme(
     '&.cm-focused': { outline: 'none' },
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--color-code-select)' },
     '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--color-graphite-3)', color: 'var(--color-graphite-ink)', outline: 'none' },
-    '.cm-placeholder': { color: 'var(--color-graphite-muted)' },
+    '.cm-placeholder': { color: 'var(--color-graphite-muted)', whiteSpace: 'nowrap' },
     '.cm-foldPlaceholder': { backgroundColor: 'var(--color-graphite-3)', border: 'none', color: 'var(--color-graphite-ink)' },
     '.cm-tooltip': { backgroundColor: 'var(--color-surface)', color: 'var(--color-ink)', border: '1px solid var(--color-rule)', borderRadius: '6px' },
     '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' },
@@ -35,6 +35,8 @@ const highlight = HighlightStyle.define([
   { tag: [t.operator, t.punctuation, t.separator, t.paren], color: 'var(--color-graphite-muted)' },
   { tag: [t.name, t.propertyName, t.variableName], color: 'var(--color-graphite-ink)' },
 ]);
+
+const MIN_LINES_PX = 5 * 21 + 24; // five lines plus padding
 
 // apiRef (optional) receives { insert(text) } so a schema panel can drop a name at the cursor.
 export default function SqlEditor({ value, onChange, onRun, schema, minHeight = 90, placeholder, language, apiRef }) {
@@ -60,7 +62,8 @@ export default function SqlEditor({ value, onChange, onRun, schema, minHeight = 
       EditorView.updateListener.of((u) => {
         if (u.docChanged) changeRef.current?.(u.state.doc.toString());
       }),
-      EditorView.theme({ '.cm-content, .cm-gutter': { minHeight: `${minHeight}px` } }),
+      // about five lines to start; the editor grows as you type
+      EditorView.theme({ '.cm-content, .cm-gutter': { minHeight: `${Math.max(minHeight, MIN_LINES_PX)}px` } }),
     ];
     if (language !== 'plain') exts.push(sql({ dialect: SQLite, schema: schema || {}, upperCaseKeywords: true }));
     if (placeholder) exts.push(ph(placeholder));

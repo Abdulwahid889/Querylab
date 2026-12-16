@@ -8,7 +8,6 @@ import { DATASET_LIST } from '../db/datasets';
 import { buildStages } from '../tools/visualize';
 import { FD_PRESETS } from '../tools/FDLab';
 import { parseAttrs, parseFDs, analyse, closure, fmt } from '../tools/fd';
-import ResultTable from '../components/ResultTable';
 import './landing.css';
 
 // Section anchors that live on the landing page (App routes these hashes here).
@@ -123,6 +122,75 @@ function highlightSql(src) {
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// What the demo table shows at each stage: the real rows, narrowed to the columns that matter.
+const SHOW = 5;
+function stageView(s) {
+  const pick = (names) => {
+    const idx = names.map((n) => s.columns.indexOf(n));
+    return { columns: ['student_id', 'rating', 'instrument'], rows: s.values.map((r) => idx.map((i) => r[i])) };
+  };
+  if (s.key === 'from') {
+    const v = pick(['student_id', 'rating', 'name']);
+    return { ...v, note: `${v.rows.length} joined rows` };
+  }
+  if (s.key === 'where') {
+    const v = pick(['student_id', 'rating', 'name']);
+    const kept = v.rows.filter((_, i) => s.keep[i] === 1);
+    return { columns: v.columns, rows: kept, note: `${kept.length} rows kept, ${v.rows.length - kept.length} dropped` };
+  }
+  if (s.key === 'group') {
+    const counts = new Map();
+    s.values.forEach((r, i) => {
+      const g = s.groups[i];
+      if (!counts.has(g)) counts.set(g, [r[0], 0]);
+      counts.get(g)[1] += 1;
+    });
+    const rows = [...counts.values()];
+    return { columns: ['instrument', 'rows in group'], rows, note: `${rows.length} groups` };
+  }
+  if (s.key === 'having') {
+    const rows = s.values.filter((_, i) => s.keep[i] === 1);
+    return { columns: s.columns, rows, note: `${rows.length} groups kept, ${s.values.length - rows.length} dropped` };
+  }
+  if (s.key === 'select') return { columns: s.columns, rows: s.values, note: 'columns picked: instrument, students' };
+  return { columns: s.columns, rows: s.values, note: 'sorted by students, highest first' };
+}
+
+function StageTable({ view, stageKey }) {
+  const shown = view.rows.slice(0, SHOW);
+  const more = view.rows.length - shown.length;
+  return (
+    <div className="ld-stage-table" key={stageKey}>
+      <table className="grid">
+        <thead>
+          <tr>
+            {view.columns.map((c) => (
+              <th key={c} className={typeof shown[0]?.[view.columns.indexOf(c)] === 'number' ? 'num-col' : undefined}>
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((r, i) => (
+            <tr key={i} style={{ '--i': i }}>
+              {r.map((v, j) => (
+                <td key={j} className={typeof v === 'number' ? 'num-col' : undefined}>
+                  {v}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="ld-stage-foot">
+        <span>{view.note}</span>
+        {more > 0 && <span>+{more} more</span>}
+      </div>
+    </div>
+  );
+}
+
 function LiveDemo() {
   const [data, setData] = useState(null); // { stages, final }
   const [failed, setFailed] = useState(false);
@@ -130,7 +198,7 @@ function LiveDemo() {
   const [onScreen, setOnScreen] = useState(true);
   const [still] = useState(reducedMotion);
   const total = DEMO_SQL.length;
-  const [t, setT] = useState(() => (still ? { chars: total, stage: 99, rows: 99 } : { chars: 0, stage: 0, rows: 0 }));
+  const [t, setT] = useState(() => (still ? { chars: total, stage: 99 } : { chars: 0, stage: 0 }));
   const ref = useRef(null);
 
   // Run the query for real against a fresh music school database.
@@ -141,8 +209,7 @@ function LiveDemo() {
       .then((d) => {
         db = d;
         const { stages } = buildStages(d, DEMO_SQL);
-        const final = d.exec(DEMO_SQL)[0];
-        if (alive) setData({ stages, final });
+        if (alive) setData({ stages, views: stages.map(stageView) });
       })
       .catch(() => alive && setFailed(true));
     return () => {
@@ -167,7 +234,6 @@ function LiveDemo() {
   useEffect(() => {
     if (still || paused || !onScreen) return;
     const nStages = data ? data.stages.length : 0;
-    const nRows = data ? data.final.values.length : 0;
     let delay;
     let next;
     if (t.chars < total) {
@@ -176,14 +242,12 @@ function LiveDemo() {
     } else if (!data) {
       return; // wait for SQLite
     } else if (t.stage < nStages) {
-      delay = t.stage === 0 ? 500 : 520;
+      // long enough to read each stage's rows
+      delay = t.stage === 0 ? 450 : 1500;
       next = { ...t, stage: t.stage + 1 };
-    } else if (t.rows < nRows) {
-      delay = 170;
-      next = { ...t, rows: t.rows + 1 };
     } else {
       delay = 3600;
-      next = { chars: 0, stage: 0, rows: 0 };
+      next = { chars: 0, stage: 0 };
     }
     const id = setTimeout(() => setT(next), delay);
     return () => clearTimeout(id);
@@ -226,10 +290,10 @@ function LiveDemo() {
       <div className="ld-demo-result" aria-live="polite">
         {failed ? (
           <p className="ld-demo-empty">This browser could not start SQLite. The course needs WebAssembly.</p>
-        ) : data && t.rows > 0 ? (
-          <ResultTable columns={data.final.columns} values={data.final.values.slice(0, t.rows)} />
+        ) : data && activeStage >= 0 ? (
+          <StageTable view={data.views[activeStage]} stageKey={stages[activeStage].key} />
         ) : (
-          <p className="ld-demo-empty">{data ? 'The result appears after the last stage.' : 'Starting the database…'}</p>
+          <p className="ld-demo-empty">{data ? 'Each stage shows its rows as the query runs.' : 'Starting the database…'}</p>
         )}
       </div>
     </div>

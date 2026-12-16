@@ -5,6 +5,21 @@ export function Cell({ v }) {
   return String(v);
 }
 
+// Let a long column name break after an underscore (first_name → first_ / name) instead of scrolling.
+function Head({ name }) {
+  const parts = String(name).split('_');
+  return parts.map((p, i) => (
+    <span key={i}>
+      {p}
+      {i < parts.length - 1 && (
+        <>
+          _<wbr />
+        </>
+      )}
+    </span>
+  ));
+}
+
 function formatMs(ms) {
   if (ms === undefined || ms === null) return null;
   return ms < 1 ? '<1 ms' : `${Math.round(ms)} ms`;
@@ -38,7 +53,7 @@ export default function ResultTable({ columns, values, rowClass, rowStyle, max =
               {extraHead}
               {columns.map((c, i) => (
                 <th key={i} className={numeric[i] ? 'num-col' : undefined}>
-                  {c}
+                  <Head name={c} />
                 </th>
               ))}
             </tr>

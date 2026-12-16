@@ -173,7 +173,7 @@ export default function ERDiagram({ model, highlight = [], dim = false }) {
   }
 
   return (
-    <svg className="er" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style={{ maxWidth: `${Math.round(vb.w * 1.05)}px` }} role="img" aria-label="ER diagram">
+    <svg className="er" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} style={{ maxWidth: `${Math.round(vb.w * 1.35)}px` }} role="img" aria-label="ER diagram">
       <g ref={contentRef}>
         <g>{lines}</g>
         {(model.relationships || []).map((r) => {
