@@ -1,10 +1,12 @@
-import { Menu, Sun, Moon, CircleCheck } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { Menu, Sun, Moon, CircleCheck, Search, ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { MODULES, ALL } from './lessons';
 import { markVisited, useProgress, resetProgress } from './progress';
 import { usePrefs, setPref, PATHS } from './prefs';
 import LessonSteps from './components/LessonSteps';
 import Tour from './components/Tour';
+import CommandPalette, { matchPages } from './components/CommandPalette';
+import { isMac } from './components/SqlBlock';
 import { PageSchemaProvider, PageSchemaRail } from './components/PageSchema';
 import Landing, { LANDING_SECTIONS } from './landing/Landing';
 
@@ -20,6 +22,10 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
   const [touring, setTouring] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [pop, setPop] = useState(false);
+  const lastSolved = useRef(null);
   const [theme, setTheme] = useState(() => localStorage.getItem('querylab-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   const progress = useProgress();
   const prefs = usePrefs();
@@ -29,6 +35,28 @@ export default function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // Ctrl/⌘ + K opens the page palette from anywhere in the app.
+  useEffect(() => {
+    const on = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+  // The solved counter pops when it goes up (not on first load).
+  const solvedNow = Object.keys(progress.solved).length;
+  useEffect(() => {
+    if (lastSolved.current !== null && solvedNow > lastSolved.current) {
+      setPop(true);
+      const t = setTimeout(() => setPop(false), 600);
+      lastSolved.current = solvedNow;
+      return () => clearTimeout(t);
+    }
+    lastSolved.current = solvedNow;
+  }, [solvedNow]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('querylab-theme', theme);
@@ -64,6 +92,9 @@ export default function App() {
   const solvedCount = Object.keys(progress.solved).length;
   const C = item.C;
 
+  const pct = Math.round((visitedCount / ALL.length) * 100);
+  const shown = filter.trim() ? new Set(matchPages(filter).map((x) => x.id)) : null;
+
   const endTour = () => {
     setTouring(false);
     setPref({ toured: true });
@@ -87,9 +118,26 @@ export default function App() {
         <a className="brand" href="#home">
           <img src="./favicon.svg" alt="" width="24" height="24" /> QueryLab
         </a>
-        {prefs.path && <span className="path-chip hide-sm">{PATHS[prefs.path].label}</span>}
+        <span className="tb-title" aria-current="page">
+          {item.title}
+        </span>
         <div className="spacer" />
-        <span className="stat" title="Practice questions you got right">
+        <button className="ghost tb-search" onClick={() => setPalette(true)} aria-label="Go to a page" title="Go to a page">
+          <Search className="btn-icon" aria-hidden="true" />
+          <span className="tb-search-label">Go to</span>
+          <span className="kbd-hint" aria-hidden="true">
+            <kbd>{isMac() ? '⌘' : 'Ctrl'}</kbd>
+            <kbd>K</kbd>
+          </span>
+        </button>
+        <span className="ring" title={`${visitedCount} of ${ALL.length} pages opened`} role="img" aria-label={`${pct}% of pages opened`}>
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15" className="ring-track" />
+            <circle cx="18" cy="18" r="15" className="ring-fill" pathLength="100" strokeDasharray={`${pct} 100`} />
+          </svg>
+          <span className="ring-pct">{pct}%</span>
+        </span>
+        <span className={`stat ${pop ? 'pop' : ''}`} title="Practice questions you got right">
           <CircleCheck className="btn-icon" aria-hidden="true" />
           <span>
             {solvedCount}
@@ -114,13 +162,34 @@ export default function App() {
         </button>
       </header>
       <nav className="sidebar">
-        <div className="progress-bar" title={`${visitedCount} of ${ALL.length} pages opened`}>
-          <div style={{ width: `${(visitedCount / ALL.length) * 100}%` }} />
-        </div>
-        {MODULES.map((m) => (
-          <details key={m.title} className="nav-group" open={m.items.some((it) => it.id === id) || m.title !== 'Tools'}>
-            <summary className="nav-title">{m.title}</summary>
-            {m.items.map((it) => (
+        {prefs.path && <span className="path-chip">{PATHS[prefs.path].label}</span>}
+        <label className="nav-search">
+          <Search className="btn-icon" aria-hidden="true" />
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
+            placeholder="Filter lessons"
+            aria-label="Filter lessons"
+          />
+        </label>
+        {MODULES.map((m) => {
+          const items = shown ? m.items.filter((it) => shown.has(it.id)) : m.items;
+          if (!items.length) return null;
+          const seen = m.items.filter((it) => progress.visited[it.id]).length;
+          return (
+          <details key={m.title + (shown ? ':f' : '')} className="nav-group" open={!!shown || m.items.some((it) => it.id === id) || m.title !== 'Tools'}>
+            <summary className="nav-title">
+              <span className="nav-title-text">{m.title}</span>
+              <span className="nav-count" title={`${seen} of ${m.items.length} opened`}>
+                {seen}/{m.items.length}
+              </span>
+              <span className="nav-bar" aria-hidden="true">
+                <span style={{ width: `${(seen / m.items.length) * 100}%` }} />
+              </span>
+            </summary>
+            {items.map((it) => (
               <a key={it.id} href={`#${it.id}`} className={`nav-item ${it.id === id ? 'active' : ''}`}>
                 <span className={`dot ${progress.visited[it.id] ? 'seen' : ''}`} />
                 {it.title}
@@ -128,7 +197,9 @@ export default function App() {
               </a>
             ))}
           </details>
-        ))}
+          );
+        })}
+        {shown && !shown.size && <p className="nav-empty">No lesson matches. Try fewer words.</p>}
         <button
           className="ghost small reset-progress"
           onClick={() => {
@@ -146,14 +217,16 @@ export default function App() {
         {(item.plain || prefs.onePage) && <div className="pager">
           {prev ? (
             <a href={`#${prev.id}`} className="pager-link">
-              ← {prev.title}
+              <ArrowLeft className="btn-icon" aria-hidden="true" />
+              {prev.title}
             </a>
           ) : (
             <span />
           )}
           {next && (
             <a href={`#${next.id}`} className="pager-link next">
-              {next.title} →
+              {next.title}
+              <ArrowRight className="btn-icon" aria-hidden="true" />
             </a>
           )}
         </div>}
@@ -162,6 +235,7 @@ export default function App() {
       <PageSchemaRail />
       </main>
       {touring && <Tour onDone={endTour} />}
+      <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} visited={progress.visited} />
     </div>
     </PageSchemaProvider>
   );

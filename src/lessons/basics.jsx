@@ -3,6 +3,7 @@ import Exercise from '../components/Exercise';
 import Quiz from '../components/Quiz';
 import { Callout, KeyIdea, MiniTable } from '../components/Bits';
 import { PATHS, setPref, usePrefs } from '../prefs';
+import { PathIcon, StepIcon, ModuleStrip } from '../components/Welcome';
 
 export function StartHere({ go }) {
   const prefs = usePrefs();
@@ -21,24 +22,30 @@ export function StartHere({ go }) {
               go(p.start);
             }}
           >
+            <PathIcon k={k} />
             <b>{p.label}</b>
             <span>{p.blurb}</span>
             <span className="path-go">Start →</span>
           </button>
         ))}
       </div>
+      <ModuleStrip go={go} />
       <h3>How this site works</h3>
       <ol className="how">
         <li>
+          <StepIcon n={0} />
           <b>Read a short step.</b> Lessons are split into small pieces. Press <b>Next</b> at the bottom to move on.
         </li>
         <li>
+          <StepIcon n={1} />
           <b>Run the example.</b> Grey boxes are live SQL. Press <kbd>▶ Run</kbd>. Change something and run again. Press <b>Reset</b> if you mess it up.
         </li>
         <li>
+          <StepIcon n={2} />
           <b>Do the practice.</b> Orange "Practice" boxes check your answer automatically. Stuck? Press <b>Hint</b> first, then <b>Show solution</b>.
         </li>
         <li>
+          <StepIcon n={3} />
           <b>Come back later.</b> Your progress is saved in this browser.
         </li>
       </ol>

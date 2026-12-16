@@ -1,4 +1,6 @@
 import { Children, isValidElement, useState, useEffect } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import LessonComplete from './LessonComplete';
 
 // Splits a lesson into steps at each <h3>. Step 0 is the intro before the first heading.
 export function splitSteps(fragment) {
@@ -37,14 +39,7 @@ export default function LessonSteps({ content, onePage, setOnePage, next, go }) 
     return (
       <>
         {content}
-        {next && (
-          <div className="ls-nav">
-            <span />
-            <button className="primary big" onClick={() => go(next.id)}>
-              Next: {next.title} →
-            </button>
-          </div>
-        )}
+        <LessonComplete next={next} go={go} />
       </>
     );
   const cur = steps[i];
@@ -74,27 +69,31 @@ export default function LessonSteps({ content, onePage, setOnePage, next, go }) 
         </div>
       </div>
       {onePage ? (
-        content
+        <>
+          {content}
+          <LessonComplete next={next} go={go} />
+        </>
       ) : (
         <>
           {cur.items}
           <div className="ls-nav">
             <button className="ghost" disabled={i === 0} onClick={() => setI(i - 1)}>
-              ← Back
+              <ArrowLeft className="btn-icon" aria-hidden="true" />
+              Back
             </button>
             <span className="muted small">
               Step {i + 1} of {steps.length}
             </span>
             {i < steps.length - 1 ? (
               <button className="primary big" onClick={() => setI(i + 1)}>
-                Next: {steps[i + 1].title} →
+                Next: {steps[i + 1].title}
+                <ArrowRight className="btn-icon" aria-hidden="true" />
               </button>
-            ) : next ? (
-              <button className="primary big" onClick={() => go(next.id)}>
-                Lesson done. Next lesson: {next.title} →
-              </button>
-            ) : null}
+            ) : (
+              <span />
+            )}
           </div>
+          {i === steps.length - 1 && <LessonComplete key={i} next={next} go={go} />}
         </>
       )}
     </>
