@@ -121,6 +121,6 @@ All lessons, scenarios and sample data are original and made up for this project
 
 <div align="center">
 
-Built by **[Your Name](https://github.com/Abdulwahid889)** · [Live demo](https://querylab-red.vercel.app)
+Built by **[Abdul Khan](https://github.com/Abdulwahid889)** · [Live demo](https://querylab-red.vercel.app)
 
 </div>
